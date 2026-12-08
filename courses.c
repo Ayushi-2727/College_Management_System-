@@ -1,219 +1,299 @@
-#include<stdio.h>
 
+#include <stdio.h>
+#include <stdlib.h>
 
-struct course {
+#define MAX_COURSES 100
+
+struct course
+{
     int course_id;
     char name[50];
     char duration[20];
     float fees;
     int teacher_id;
 };
-int n;
-struct course c[100];
-void clearInput( )  {
-    int c = getchar( );
-    while(c != '\n' && c != EOF)
-    c = getchar( );
+
+int teacherExists(int id);
+int findEmployeeIndex(int id);
+extern int employeeReferences[100];
+
+struct course c[MAX_COURSES];
+int courseCount = 0;
+int courseReferences[MAX_COURSES] = {0};
+
+void courseClearInput()
+{
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF);
 }
 
-void readline(char str[], int size)  {
-    if(fgets(str, size, stdin) == NULL)  {
-        str[0] = '\0';
+void courseReadLine(char str[], int size)
+{
+    fgets(str, size, stdin);
+    str[strcspn(str, "\n")] = '\0';
+}
+
+int findCourseIndex(int id)
+{
+    for (int i = 0; i < courseCount; i++)
+    {
+        if (c[i].course_id == id)
+            return i;
+    }
+    return -1;
+}
+
+int courseExists(int id)
+{
+    return findCourseIndex(id) != -1;
+}
+
+void addCourse()
+{
+    if (courseCount == MAX_COURSES)
+    {
+        printf("Course limit reached!\n");
         return;
     }
-    int i = 0;
-    while(str[i] != '\0' && str[i] != '\n')
-       i++;
-    if(str[i] == '\n')  {
-        str[i] = '\0';
-    }
-    else  {
-        clearInput( );
-    }
-}
 
-void data( )  {
-    printf("Enter course ID: ");
-    scanf("%d", &c[n].course_id);
-    clearInput( );
-    printf("Enter course name: \n");
-    readline(c[n].name,50);
-    printf("Enter duration of the course: ");
-    readline(c[n].duration, 20);
-    printf("Enter course fees: ");
-    scanf("%f", &c[n].fees);
-    clearInput( );
-    printf("Enter teacher ID: ");
-    scanf("%d", &c[n].teacher_id);
-    clearInput( );
-    n++;
-}
+    struct course temp;
 
-void displayHeader( )  {
-    printf("\n");
-    printf("----------------------------------------------------------------\n");
-    printf("%-10s %-20s %-10s %-10s %-10s\n", "Course ID", "Course Name", "Duration", "Fees", "Teacher ID");
-    printf("----------------------------------------------------------------\n");
-}
-void displayRow(int i)  {
-    printf("%-10d %-20s %-10s %-10.2f %-10d\n", c[i].course_id, c[i].name, c[i].duration, c[i].fees, c[i].teacher_id);
-}
+    printf("Enter Course ID: ");
+    scanf("%d", &temp.course_id);
+    courseClearInput();
 
-void viewData( )  {
-    int i;
-    if(n == 0)  {
-        printf("\nNo Courses Available!");
+    if (temp.course_id <= 0 || courseExists(temp.course_id))
+    {
+        printf("Invalid or duplicate Course ID!\n");
         return;
     }
-    displayHeader( );
-    for(i=0; i<n; i++)  {
-        displayRow(i);
-    }
-    printf("---------------------------------------------------------------\n");
+
+    printf("Enter Course Name: ");
+    courseReadLine(temp.name, sizeof(temp.name));
+
+    printf("Enter Duration: ");
+    courseReadLine(temp.duration, sizeof(temp.duration));
+
+    printf("Enter Fees: ");
+    scanf("%f", &temp.fees);
+    courseClearInput();
+
+    if (temp.fees < 0)
+    {
+        printf("Invalid fees!\n");
+        return;
     }
 
+    printf("Enter Teacher ID: ");
+    scanf("%d", &temp.teacher_id);
+    courseClearInput();
 
-void searchCourse( )  {
+    if (!teacherExists(temp.teacher_id))
+    {
+        printf("Teacher does not exist!\n");
+        return;
+    }
+
+    int teacherIndex = findEmployeeIndex(temp.teacher_id);
+    employeeReferences[teacherIndex]++;
+
+    c[courseCount] = temp;
+    courseReferences[courseCount] = 0;
+    courseCount++;
+
+    printf("Course added successfully!\n");
+}
+
+void displayCourseHeader()
+{
+    printf("\n%-10s %-20s %-15s %-10s %-12s\n",
+           "Course ID", "Name", "Duration", "Fees", "Teacher ID");
+}
+
+void displayCourse(struct course record)
+{
+    printf("%-10d %-20s %-15s %-10.2f %-12d\n",
+           record.course_id,
+           record.name,
+           record.duration,
+           record.fees,
+           record.teacher_id);
+}
+
+void viewCourses()
+{
+    if (courseCount == 0)
+    {
+        printf("No courses available!\n");
+        return;
+    }
+
+    displayCourseHeader();
+
+    for (int i = 0; i < courseCount; i++)
+        displayCourse(c[i]);
+}
+
+void searchCourse()
+{
     int id;
-    int found = 0;
-    printf("\nEnter Course ID");
+
+    printf("Enter Course ID to search: ");
     scanf("%d", &id);
-    clearInput( );
-    for(int i=0; i<n; i++)  {
-    if(c[i].course_id == id)  {
-        printf("\nCourse Details %d\n", i + 1);
-        printf("Course ID: %d\n", c[i].course_id);
-        printf("Course name: %s\n", c[i].name);
-        printf("Course Duration: %s\n", c[i].duration);
-        printf("Course fees: %f\n", c[i].fees);
-        printf("Teacher ID: %d\n",c[i].teacher_id);
-        found = 1;
-        break;
-    }
-}
-if(found == 0)  {
-    printf("\nCourse not found\n");
-}
-}
+    courseClearInput();
 
-void delete( )    {
-    int id, found = 0;
-    printf("Enter Course ID: ");
-    scanf("%d", &id);
-    clearInput( );
-    for(int i=0; i<n; i++)  {
-        if(c[i].course_id == id)  {
-            for(int j=i; j < n -1; j++) {
-                c[j] = c[j + 1];
-            }
-            n--;
-            found = 1;
-            printf("\nCourse Details deleted successfully");
-            break;
-        }
-    }
-    if(found == 0)   {
-        printf("\nCourse not found");
-    }
-}
-void update( )  {
-    int id, i, found = 0;
-    char ch;
-    printf("Enter Course ID: ");
-    scanf("%d", &id);
-    clearInput( );
+    int index = findCourseIndex(id);
 
-    for(i=0; i<n; i++)  {
-        if(c[i].course_id == id)  {
-            found = 1;
-            
-
-                printf("\n1. Update course ID(y/n): ");
-                scanf(" %c", &ch);
-                if(ch == 'y')  {
-                    printf("Enter new course ID: ");
-                    scanf("%d", &c[i].course_id);
-                }
-                clearInput( );
-
-                printf("\n2.Update course name(y/n): ");
-                scanf(" %c", &ch);
-                clearInput( );
-                if(ch == 'y')  {
-                    printf("Enter new course name: ");
-                    readline(c[i].name, 50);
-                }
-
-                printf("\n3.Update duration(y/n): ");
-                scanf(" %c", &ch);
-                clearInput( );
-                if(ch == 'y')  {
-                    printf("Enter new duration for the course: ");
-                    readline(c[i].duration, 20);
-                }
-
-                printf("\n4.Update fees(y/n): ");
-                scanf("%c", &ch);
-                clearInput( );
-                if(ch == 'y')  {
-                    printf("Enter new fees: ");
-                    scanf("%f", &c[i].fees);
-                    clearInput( );
-                }
-
-                printf("\n5.Update teacher ID(y/n): ");
-                scanf(" %c", &ch);
-                clearInput( );
-                if(ch == 'y')   {
-                    printf("Enter new teacher ID: ");
-                    scanf("%d", &c[i].teacher_id);
-                    clearInput( );
-                }
-                printf("\nCourse Updated Successfully.");
-                return;
-                }     
-        }
-        if(found == 0)  
+    if (index == -1)
+    {
         printf("Course not found!\n");
-        }  
-    
+        return;
+    }
 
-int main( )   {
+    displayCourseHeader();
+    displayCourse(c[index]);
+}
+
+void updateCourse()
+{
+    int id;
+
+    printf("Enter Course ID to update: ");
+    scanf("%d", &id);
+    courseClearInput();
+
+    int index = findCourseIndex(id);
+
+    if (index == -1)
+    {
+        printf("Course not found!\n");
+        return;
+    }
+
+    struct course temp = c[index];
+
+    printf("Enter New Course ID: ");
+    scanf("%d", &temp.course_id);
+    courseClearInput();
+
+    int duplicateIndex = findCourseIndex(temp.course_id);
+
+    if (temp.course_id <= 0 ||
+        (duplicateIndex != -1 && duplicateIndex != index))
+    {
+        printf("Invalid or duplicate Course ID!\n");
+        return;
+    }
+
+    printf("Enter New Course Name: ");
+    courseReadLine(temp.name, sizeof(temp.name));
+
+    printf("Enter New Duration: ");
+    courseReadLine(temp.duration, sizeof(temp.duration));
+
+    printf("Enter New Fees: ");
+    scanf("%f", &temp.fees);
+    courseClearInput();
+
+    if (temp.fees < 0)
+    {
+        printf("Invalid fees!\n");
+        return;
+    }
+
+    printf("Enter New Teacher ID: ");
+    scanf("%d", &temp.teacher_id);
+    courseClearInput();
+
+    if (!teacherExists(temp.teacher_id))
+    {
+        printf("Teacher does not exist!\n");
+        return;
+    }
+
+    if (temp.teacher_id != c[index].teacher_id)
+    {
+        int oldTeacherIndex = findEmployeeIndex(c[index].teacher_id);
+        int newTeacherIndex = findEmployeeIndex(temp.teacher_id);
+
+        if (oldTeacherIndex != -1)
+            employeeReferences[oldTeacherIndex]--;
+
+        employeeReferences[newTeacherIndex]++;
+    }
+
+    c[index] = temp;
+
+    printf("Course updated successfully!\n");
+}
+
+void deleteCourse()
+{
+    int id;
+
+    printf("Enter Course ID to delete: ");
+    scanf("%d", &id);
+    courseClearInput();
+
+    int index = findCourseIndex(id);
+
+    if (index == -1)
+    {
+        printf("Course not found!\n");
+        return;
+    }
+
+    if (courseReferences[index] > 0)
+    {
+        printf("Cannot delete! Students are enrolled in this course.\n");
+        return;
+    }
+
+    int teacherIndex = findEmployeeIndex(c[index].teacher_id);
+
+    if (teacherIndex != -1)
+        employeeReferences[teacherIndex]--;
+
+    for (int i = index; i < courseCount - 1; i++)
+    {
+        c[i] = c[i + 1];
+        courseReferences[i] = courseReferences[i + 1];
+    }
+
+    courseCount--;
+    courseReferences[courseCount] = 0;
+
+    printf("Course deleted successfully!\n");
+}
+
+void courseMenu()
+{
     int choice;
 
+    do
+    {
+        printf("\n===== COURSE MANAGEMENT =====\n");
+        printf("1. Add Course\n");
+        printf("2. View Courses\n");
+        printf("3. Search Course\n");
+        printf("4. Update Course\n");
+        printf("5. Delete Course\n");
+        printf("6. Exit\n");
+        printf("Enter choice: ");
 
-    do {
-        printf("\n======COURSE MANAGEMENT======\n");
-        printf("\n1.Add course details");
-        printf("\n2.Display course deatils");
-        printf("\n3.Search course details");
-        printf("\n4.Update course details");
-        printf("\n5.Delete course deatils");
-        printf("\n6.Exit");
-        printf("\nEnter your choice: ");
         scanf("%d", &choice);
-        switch(choice)  
+        courseClearInput();
+
+        switch (choice)
         {
-            case 1: data( );
-            break;
-
-            case 2: viewData( );
-            break;
-
-            case 3: searchCourse( );
-            break;
-
-            case 4: update( );
-            break;
-
-            case 5: delete( );
-            break;
-
-            case 6: printf("\nExiting.....");
-            break;
-
-            default : printf("Invalid Choice!");
+            case 1: addCourse(); break;
+            case 2: viewCourses(); break;
+            case 3: searchCourse(); break;
+            case 4: updateCourse(); break;
+            case 5: deleteCourse(); break;
+            case 6: printf("Exiting Course Management!\n"); break;
+            default: printf("Invalid choice!\n");
         }
-    }   while(choice != 6);
-    return 0;
+
+    } while (choice != 6);
 }
